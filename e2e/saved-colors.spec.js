@@ -144,6 +144,31 @@ test.describe('Saved colors', () => {
     await expect(colorTab(page, 'Saved')).toHaveText(/Saved\s*2/);
   });
 
+  test('a pinned color moves to a Pinned group on top, without being picked, and stays after a reload', async ({ page }) => {
+    for (const hex of ['111111', '222222', '333333']) {
+      await setColors(page, hex);
+      await save(page).click();
+    }
+    await colorTab(page, 'Saved').click();
+    await expect(tiles(page).first()).toContainText('333333'); // newest first
+    await expect(panel(page).locator('.group')).toHaveCount(0);
+
+    await panel(page).getByRole('button', { name: 'Pin 111111' }).click();
+    await expect(panel(page).locator('.group')).toHaveText(['Pinned', 'Saved']);
+    await expect(tiles(page).first()).toContainText('111111');
+    await expect(panel(page).getByRole('button', { name: 'Unpin 111111' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel(page).locator('.cell.on')).toHaveCount(1); // the saved color just made by Save is still the pick, not the pinned one
+    await expect(panel(page).locator('.cell.on')).toContainText('333333');
+
+    await page.reload();
+    await chip(page, 'Polymaker').click();
+    await colorTab(page, 'Saved').click();
+    await expect(tiles(page).first()).toContainText('111111');
+    await panel(page).getByRole('button', { name: 'Unpin 111111' }).click();
+    await expect(panel(page).locator('.group')).toHaveCount(0);
+    await expect(tiles(page).first()).toContainText('333333');
+  });
+
   test('rename, remove a row', async ({ page }) => {
     await setColors(page, '101010');
     await chip(page, 'Basic').click();

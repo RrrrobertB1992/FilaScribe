@@ -41,10 +41,13 @@
   let currentKey = null;
 
   const key = $derived(SC.keyFor(brand, type));
-  const entries = $derived(SC.entriesFor(all, key));
+  const entries = $derived(SC.ordered(SC.entriesFor(all, key)));
   const style = $derived(colors.length > 1 && colorType === '0' ? '0' : '1');
   const selectedEntry = $derived(entries.find((e) => SC.entryId(e) === selected) || null);
   const label = $derived(key ? key.replace('|', ' ') : '');
+  // Pinned colors sit in their own group above the rest; the page size counts both together
+  const pinnedShown = $derived(entries.slice(0, shown).filter((e) => e.pinned));
+  const restShown = $derived(entries.slice(0, shown).filter((e) => !e.pinned));
 
   // A new brand or material starts fresh
   $effect(() => {
@@ -135,6 +138,10 @@
     const entry = SC.entriesFor(all, key).find((e) => SC.entryId(e) === id);
     if (entry) select(entry);
     onstatus('Saved as a new color');
+  }
+
+  function togglePin(entry) {
+    persist(SC.togglePin(all, key, SC.entryId(entry)));
   }
 
   async function removeRow(entry) {
@@ -265,6 +272,74 @@
   }
 </script>
 
+  {#snippet row(entry)}
+    {@const isSel = selectedEntry === entry}
+    {@const isOpen = editor?.id === SC.entryId(entry)}
+    <div class="cell" class:on={isSel}>
+      <button
+        type="button"
+        class="tile"
+        aria-pressed={isSel}
+        title={tileTitle(entry)}
+        onclick={() => (isSel ? deselect() : select(entry))}
+      >
+        <TileSwatch colors={entry.colors} gradient={entry.colorType === '0'} />
+        <span class="name">{entry.name || ' '}</span>
+        <span class="hex">{entry.colors.join('\n')}</span>
+      </button>
+      <button type="button" class="pin-btn" class:on={entry.pinned} aria-pressed={!!entry.pinned} aria-label={`${entry.pinned ? 'Unpin' : 'Pin'} ${entry.name || entry.colors.join(' + ')}`} onclick={() => togglePin(entry)}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v6l-2 4v2h10v-2l-2 -4v-6" /><path d="M12 16l0 5" /><path d="M8 4l8 0" /></svg>
+      </button>
+      <button type="button" class="edit-btn" class:open={isOpen} aria-expanded={isOpen} aria-label={`Edit ${entry.name || entry.colors.join(' + ')}`} onclick={() => toggleEditor(entry)}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h3v-3l-3.5-3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8l3.5 3.5" /></svg>
+      </button>
+    </div>
+    {#if isOpen && editor}
+    <div class="editor" role="group" aria-label="Edit saved color" transition:fold onintroend={reveal} onoutroend={settle}>
+      <label class="field">
+        <span class="lab">Name</span>
+        <input type="text" bind:value={editor.name} maxlength="32" placeholder="Color name" autocomplete="off" />
+      </label>
+      <div class="field">
+        <span class="lab" id="saved-edit-colors">{editor.colors.length > 1 ? 'Colors (tap one to change it)' : 'Color'}</span>
+        <div class="chips" role="group" aria-labelledby="saved-edit-colors">
+          {#each editor.colors as hex, i}
+            <button type="button" class="chip" aria-pressed={i === editor.active} aria-label={`Color ${i + 1}, #${hex}${i === editor.active ? ', editing' : ''}`} onclick={() => (editor.active = i)}>
+              <span class="dot" style:background={`#${hex}`}></span>#{hex}
+            </button>
+          {/each}
+          <span class="pm">
+            <button type="button" class="round" onclick={addToEditor} disabled={editor.colors.length >= max} aria-label="Add a color">+</button>
+            {#if editor.colors.length > 1}
+              <button type="button" class="round" onclick={dropFromEditor} aria-label="Remove the last color">−</button>
+            {/if}
+          </span>
+        </div>
+      </div>
+      {#if editor.colors.length > 1}
+        <div class="field">
+          <span class="lab" id="saved-edit-style">Multi-color style</span>
+          <div class="chips" role="group" aria-labelledby="saved-edit-style">
+            <button type="button" class="chip style" aria-pressed={editor.type !== '0'} onclick={() => (editor.type = '1')}>Segments</button>
+            <button type="button" class="chip style" aria-pressed={editor.type === '0'} onclick={() => (editor.type = '0')}>Gradient</button>
+          </div>
+        </div>
+      {/if}
+      <HsvPicker bind:hex={pickerHex} label={`Color ${editor.active + 1}`} />
+      <label class="field">
+        <span class="lab">Hex</span>
+        <input type="text" class="hexbox" value={hexText} oninput={typedHex} maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label={`Hex for color ${editor.active + 1}`} />
+      </label>
+      <div class="actions">
+        <button type="button" class="btn small" onclick={() => (editor = null)}>Cancel</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn small primary" onclick={saveEditor}>Save</button>
+      </div>
+      <div class="actions"><button type="button" class="btn small danger" onclick={removeFromEditor}>Remove</button></div>
+    </div>
+    {/if}
+  {/snippet}
+
 {#if key}
   <div class="saved" bind:this={root}>
     {#if entries.length}
@@ -274,71 +349,15 @@
     {/if}
 
     {#if entries.length}
+      {#if pinnedShown.length}
+        <p class="group pinned">Pinned</p>
+        <div class="grid">
+          {#each pinnedShown as entry (SC.entryId(entry))}{@render row(entry)}{/each}
+        </div>
+        {#if restShown.length}<p class="group">Saved</p>{/if}
+      {/if}
       <div class="grid">
-        {#each entries.slice(0, shown) as entry (SC.entryId(entry))}
-          {@const isSel = selectedEntry === entry}
-          {@const isOpen = editor?.id === SC.entryId(entry)}
-          <div class="cell" class:on={isSel}>
-            <button
-              type="button"
-              class="tile"
-              aria-pressed={isSel}
-              title={tileTitle(entry)}
-              onclick={() => (isSel ? deselect() : select(entry))}
-            >
-              <TileSwatch colors={entry.colors} gradient={entry.colorType === '0'} />
-              <span class="name">{entry.name || ' '}</span>
-              <span class="hex">{entry.colors.join('\n')}</span>
-            </button>
-            <button type="button" class="edit-btn" class:open={isOpen} aria-expanded={isOpen} aria-label={`Edit ${entry.name || entry.colors.join(' + ')}`} onclick={() => toggleEditor(entry)}>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h3v-3l-3.5-3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8l3.5 3.5" /></svg>
-            </button>
-          </div>
-          {#if isOpen && editor}
-          <div class="editor" role="group" aria-label="Edit saved color" transition:fold onintroend={reveal} onoutroend={settle}>
-            <label class="field">
-              <span class="lab">Name</span>
-              <input type="text" bind:value={editor.name} maxlength="32" placeholder="Color name" autocomplete="off" />
-            </label>
-            <div class="field">
-              <span class="lab" id="saved-edit-colors">{editor.colors.length > 1 ? 'Colors (tap one to change it)' : 'Color'}</span>
-              <div class="chips" role="group" aria-labelledby="saved-edit-colors">
-                {#each editor.colors as hex, i}
-                  <button type="button" class="chip" aria-pressed={i === editor.active} aria-label={`Color ${i + 1}, #${hex}${i === editor.active ? ', editing' : ''}`} onclick={() => (editor.active = i)}>
-                    <span class="dot" style:background={`#${hex}`}></span>#{hex}
-                  </button>
-                {/each}
-                <span class="pm">
-                  <button type="button" class="round" onclick={addToEditor} disabled={editor.colors.length >= max} aria-label="Add a color">+</button>
-                  {#if editor.colors.length > 1}
-                    <button type="button" class="round" onclick={dropFromEditor} aria-label="Remove the last color">−</button>
-                  {/if}
-                </span>
-              </div>
-            </div>
-            {#if editor.colors.length > 1}
-              <div class="field">
-                <span class="lab" id="saved-edit-style">Multi-color style</span>
-                <div class="chips" role="group" aria-labelledby="saved-edit-style">
-                  <button type="button" class="chip style" aria-pressed={editor.type !== '0'} onclick={() => (editor.type = '1')}>Segments</button>
-                  <button type="button" class="chip style" aria-pressed={editor.type === '0'} onclick={() => (editor.type = '0')}>Gradient</button>
-                </div>
-              </div>
-            {/if}
-            <HsvPicker bind:hex={pickerHex} label={`Color ${editor.active + 1}`} />
-            <label class="field">
-              <span class="lab">Hex</span>
-              <input type="text" class="hexbox" value={hexText} oninput={typedHex} maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label={`Hex for color ${editor.active + 1}`} />
-            </label>
-            <div class="actions">
-              <button type="button" class="btn small" onclick={() => (editor = null)}>Cancel</button>
-              <span class="spacer"></span>
-              <button type="button" class="btn small primary" onclick={saveEditor}>Save</button>
-            </div>
-            <div class="actions"><button type="button" class="btn small danger" onclick={removeFromEditor}>Remove</button></div>
-          </div>
-          {/if}
-        {/each}
+        {#each restShown as entry (SC.entryId(entry))}{@render row(entry)}{/each}
       </div>
       {#if entries.length > shown}
         {@const left = entries.length - shown}
@@ -394,6 +413,25 @@
     color: var(--ink);
     cursor: pointer;
   }
+  /* A pin in the opposite corner. Violet (the app's highlight) when pinned: orange stays "picked". */
+  .pin-btn {
+    position: absolute;
+    top: calc(var(--s2) + 7px);
+    left: calc(var(--s2) + 7px);
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r-control);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .pin-btn.on { background: var(--highlight); border-color: var(--highlight); color: var(--bg); }
+  .group { grid-column: 1 / -1; margin: 0; font-family: var(--font-label); font-weight: 600; font-size: 0.8125rem; color: var(--muted); }
+  .group.pinned { color: var(--highlight); }
   .edit-btn.open { background: var(--ink); border-color: var(--ink); color: var(--bg); }
   .editor {
     grid-column: 1 / -1;

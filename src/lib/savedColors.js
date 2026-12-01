@@ -2,8 +2,8 @@
 // so a replacement spool can reuse them.
 //
 // Data: { "<brand>|<type>": [ { colors: ["2B2B2D", ...], name: "",
-//          variants: ["Matte", ...], colorType?: "0" | "1" } ] }
-// Newest first. A color set used under another variant gains that variant
+//          variants: ["Matte", ...], colorType?: "0" | "1", pinned?: true } ] }
+// Newest first (pinned ones are shown above the rest, see `ordered`). A color set used under another variant gains that variant
 // instead of becoming a new row. The same colors as a gradient and as
 // segments are two different entries.
 
@@ -39,6 +39,7 @@ function clean(all) {
           variants: Array.isArray(e.variants) ? [...new Set(e.variants.filter((v) => typeof v === 'string'))] : [''],
         };
         if (colors.length > 1) entry.colorType = e.colorType === '0' ? '0' : '1';
+        if (e.pinned === true) entry.pinned = true;
         return entry;
       })
       .filter((e) => e.colors.length);
@@ -73,6 +74,19 @@ function setEntries(all, key, list) {
 }
 
 export const entriesFor = (all, key) => (key && all[key] ? all[key] : []);
+
+/** Pinned rows first, each group keeping its newest-first order. */
+export const ordered = (entries) => [...entries.filter((e) => e.pinned), ...entries.filter((e) => !e.pinned)];
+
+/** Pin a row, or let go of its pin. */
+export function togglePin(all, key, id) {
+  const entries = copy(entriesFor(all, key));
+  const target = entries.find((e) => entryId(e) === id);
+  if (!target) return all;
+  if (target.pinned) delete target.pinned;
+  else target.pinned = true;
+  return setEntries(all, key, entries);
+}
 
 /**
  * Save colors under key (newest first), adding the variant to a matching
@@ -125,6 +139,7 @@ export function replaceColors(all, key, id, colors, style) {
   if (other) {
     target.variants.forEach((v) => { if (!other.variants.includes(v)) other.variants.push(v); });
     if (!other.name && target.name) other.name = target.name;
+    if (target.pinned) other.pinned = true;
     entries.splice(index, 1);
   } else {
     target.colors = [...colors];
@@ -171,6 +186,7 @@ export function importInto(all, incoming) {
       if (existing) {
         entry.variants.forEach((v) => { if (!existing.variants.includes(v)) existing.variants.push(v); });
         if (!existing.name && entry.name) existing.name = entry.name;
+        if (entry.pinned) existing.pinned = true;
       } else {
         entries.push(entry);
         added++;

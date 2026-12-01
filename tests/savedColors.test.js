@@ -57,6 +57,41 @@ describe('saved colors', () => {
     expect(again.all['Generic|PETG'][0].variants).toEqual(['Basic', 'Matte']);
   });
 
+  it('pins a row so it is shown first, and a pin can be let go', () => {
+    let all = SC.save({}, K, ['111111'], '1', '');
+    all = SC.save(all, K, ['222222'], '1', '');
+    all = SC.save(all, K, ['333333'], '1', '');
+    // newest first: 333333, 222222, 111111
+    all = SC.togglePin(all, K, '111111');
+    expect(SC.ordered(SC.entriesFor(all, K)).map((e) => e.colors[0])).toEqual(['111111', '333333', '222222']);
+    all = SC.togglePin(all, K, '222222');
+    expect(SC.ordered(SC.entriesFor(all, K)).map((e) => e.colors[0])).toEqual(['222222', '111111', '333333']);
+    all = SC.togglePin(all, K, '111111');
+    expect(SC.entriesFor(all, K).find((e) => e.colors[0] === '111111').pinned).toBeUndefined();
+    expect(SC.togglePin(all, K, 'nope')).toBe(all);
+  });
+
+  it('keeps a pin when the same colors are saved again, edited, merged or imported', () => {
+    let all = SC.togglePin(SC.save({}, K, ['111111'], '1', 'Matte'), K, '111111');
+    all = SC.save(all, K, ['111111'], '1', 'Silk');
+    expect(SC.entriesFor(all, K)[0].pinned).toBe(true);
+    all = SC.save(all, K, ['222222'], '1', '');
+    // editing the pinned row into another row's colors keeps the pin on the merged row
+    all = SC.replaceColors(all, K, '111111', ['222222'], '1').all;
+    expect(SC.entriesFor(all, K)).toHaveLength(1);
+    expect(SC.entriesFor(all, K)[0].pinned).toBe(true);
+    // an import pins a row you already have, and brings new pinned rows pinned
+    const plain = SC.save({}, K, ['333333'], '1', '');
+    const merged = SC.importInto(plain, { [K]: [{ colors: ['333333'], name: '', variants: [''], pinned: true }, { colors: ['444444'], name: '', variants: [''], pinned: true }] });
+    expect(SC.entriesFor(merged.all, K).map((e) => e.pinned)).toEqual([true, true]);
+  });
+
+  it('ignores a pin that is not exactly true when loading', () => {
+    const data = { [K]: [{ colors: ['111111'], name: '', variants: [''], pinned: 'yes' }, { colors: ['222222'], name: '', variants: [''], pinned: true }] };
+    const mem = { v: JSON.stringify(data), getItem() { return this.v; }, setItem(_, v) { this.v = v; } };
+    expect(SC.load(mem)[K].map((e) => e.pinned)).toEqual([undefined, true]);
+  });
+
   it('loads and stores through a storage object', () => {
     const mem = { v: null, getItem() { return this.v; }, setItem(_, v) { this.v = v; } };
     SC.store(SC.save({}, K, ['111111'], '1', ''), mem);
