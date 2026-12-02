@@ -114,7 +114,7 @@ test.describe('Settings', () => {
   });
   test('saved colors: listed per brand + material, cleared, imported and exported', async ({ page }) => {
     await chip(page, 'Polymaker').click();
-    await page.getByRole('group', { name: 'Color source' }).getByRole('button', { name: /^Custom/ }).click();
+    await page.getByRole('group', { name: 'Color source' }).getByRole('button', { name: /^Manual/ }).click();
     await page.getByRole('button', { name: 'Save colors' }).click();
     const saved = (await settingsCard(page, 'Saved colors'));
     await expect(saved).toContainText('1 saved color');
