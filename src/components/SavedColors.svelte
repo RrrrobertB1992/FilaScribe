@@ -70,7 +70,7 @@
     count = entries.length;
     pickedName = selectedEntry ? selectedEntry.name : null;
   });
-  // The colors changed somewhere else (Custom, a brand color): the pick is let go
+  // The colors changed somewhere else (Manual, a brand color): the pick is let go
   $effect(() => {
     if (!selectedEntry) return;
     if (SC.idFor(colors.map((c) => c.toUpperCase()), style) !== SC.entryId(selectedEntry)) {
@@ -121,7 +121,7 @@
     }
   }
 
-  /** Save the current colors (the Custom panel's Save button). */
+  /** Save the current colors (the Manual panel's Save button). */
   export function saveCurrent() {
     if (!key) return;
     persist(SC.save(all, key, colors, style, variant));
@@ -175,7 +175,7 @@
       if (current && normalizeHex(hexText) !== current) hexText = current;
     });
   });
-  // The picker works on its own copy, as in the Custom panel, so the two never fight
+  // The picker works on its own copy, as in the Manual panel, so the two never fight
   let pickerHex = $state('FFFFFF');
   $effect(() => {
     if (editor) pickerHex = editor.colors[editor.active];
@@ -345,7 +345,7 @@
     {#if entries.length}
       <p class="hint">{entries.length} saved {entries.length === 1 ? 'color' : 'colors'} for {label}.</p>
     {:else}
-      <EmptyState compact>None saved for {label} yet. Colors are saved here when you write a tag, or with Save in Custom.</EmptyState>
+      <EmptyState compact>None saved for {label} yet. Colors are saved here when you write a tag, or with Save in Manual.</EmptyState>
     {/if}
 
     {#if entries.length}

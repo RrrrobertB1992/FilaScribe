@@ -2,8 +2,8 @@
   // The colors part of the form: a summary of the current colors, then three
   // sources to pick from, one at a time:
   //   Brand  – the brand's colors from the Open Filament Database (default)
-  //   Saved  – colors saved for this brand + material (off when there are none)
-  //   Custom – the color pickers, with Save
+  //   My colors – colors saved for this brand + material (off when there are none)
+  //   Manual – the color pickers, with Save
   // All three panels stay mounted (only hidden), so picks, searches and the
   // after-read / after-write matching keep working whichever one is open.
   import { tick } from 'svelte';
@@ -60,8 +60,8 @@
 
   const tabs = $derived([
     { id: 'brand', label: 'Brand', count: brandAvailable ? brandCount : null, disabled: !brandAvailable },
-    { id: 'saved', label: 'Saved', count: savedCount || null, disabled: !savedCount },
-    { id: 'custom', label: 'Custom', count: null, disabled: false },
+    { id: 'saved', label: 'My colors', count: savedCount || null, disabled: !savedCount },
+    { id: 'custom', label: 'Manual', count: null, disabled: false },
   ]);
   const preferred = $derived(brandAvailable ? 'brand' : savedCount ? 'saved' : 'custom');
 

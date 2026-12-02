@@ -211,7 +211,7 @@ export const colorTab = (page, name) =>
 
 /** Open the Custom color source, where the color pickers are. */
 export async function openCustom(page) {
-  await colorTab(page, 'Custom').click();
+  await colorTab(page, 'Manual').click();
   await expect(page.locator('#hex-input')).toBeVisible();
 }
 

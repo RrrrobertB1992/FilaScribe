@@ -20,12 +20,12 @@ test.describe('Saved colors', () => {
   });
 
   test('a successful write saves the colors and picks them', async ({ page }) => {
-    await expect(colorTab(page, 'Saved')).toBeDisabled();
+    await expect(colorTab(page, 'My colors')).toBeDisabled();
     await setColors(page, '112233');
     await writeTag(page);
-    await expect(colorTab(page, 'Saved')).toHaveText(/Saved\s*1/);
+    await expect(colorTab(page, 'My colors')).toHaveText(/My colors\s*1/);
     await expect(page.locator('.colorsec .now-from')).toHaveText('Saved color');
-    await colorTab(page, 'Saved').click();
+    await colorTab(page, 'My colors').click();
     await expect(page.locator('#hex-input')).toBeHidden();
     await expect(panel(page)).toContainText('1 saved color for Polymaker PLA');
     await expect(panel(page).getByRole('button', { name: /^Edit / })).toBeVisible();
@@ -36,10 +36,10 @@ test.describe('Saved colors', () => {
     await save(page).click();
     await expect(status(page)).toHaveText('Colors saved');
     await chip(page, 'PETG').click();
-    await expect(colorTab(page, 'Saved')).toBeDisabled();
+    await expect(colorTab(page, 'My colors')).toBeDisabled();
     await page.reload();
     await chip(page, 'Polymaker').click();
-    await expect(colorTab(page, 'Saved')).toHaveText(/Saved\s*1/);
+    await expect(colorTab(page, 'My colors')).toHaveText(/My colors\s*1/);
   });
 
   test('picking a saved color fills the colors; unpicking puts them back', async ({ page }) => {
@@ -49,7 +49,7 @@ test.describe('Saved colors', () => {
     await page.getByRole('button', { name: 'Start over' }).click(); // back to white, brand Generic
     await chip(page, 'Polymaker').click();
 
-    await colorTab(page, 'Saved').click();
+    await colorTab(page, 'My colors').click();
     const tile = tiles(page).first();
     await expect(tile).toContainText('AA0000');
     await tile.click();
@@ -57,7 +57,7 @@ test.describe('Saved colors', () => {
     expect(await lastWrite(page)).toMatchObject({ color_hex: 'AA0000', additional_color_hexes: ['00AA00'], color_type: 0 });
 
     await tile.click(); // unpick
-    await colorTab(page, 'Custom').click();
+    await colorTab(page, 'Manual').click();
     await expect(page.locator('#hex-input')).toHaveValue('FFFFFF');
     await expect(colorSlots(page)).toHaveCount(1);
   });
@@ -68,7 +68,7 @@ test.describe('Saved colors', () => {
     await save(page).click();
     await colorStyle(page, 'Segments').click();
     await save(page).click();
-    await expect(colorTab(page, 'Saved')).toHaveText(/Saved\s*2/);
+    await expect(colorTab(page, 'My colors')).toHaveText(/My colors\s*2/);
   });
 
   test('saved colors ignore the variant: one row, shown under any variant', async ({ page }) => {
@@ -77,9 +77,9 @@ test.describe('Saved colors', () => {
     await writeTag(page);
     await chip(page, 'Silk').click();
     await writeTag(page);
-    await expect(colorTab(page, 'Saved')).toHaveText(/Saved\s*1/);
+    await expect(colorTab(page, 'My colors')).toHaveText(/My colors\s*1/);
     await chip(page, 'None').click();
-    await colorTab(page, 'Saved').click();
+    await colorTab(page, 'My colors').click();
     await expect(tiles(page)).toHaveCount(1);
     await expect(tiles(page).first()).not.toContainText('Matte');
     await expect(panel(page).getByRole('button', { name: /^Remove “/ })).toHaveCount(0);
@@ -88,7 +88,7 @@ test.describe('Saved colors', () => {
   test('Edit changes one color and the name; Cancel changes nothing; the form follows Save', async ({ page }) => {
     await setColors(page, '111111', '222222');
     await save(page).click();
-    await colorTab(page, 'Saved').click();
+    await colorTab(page, 'My colors').click();
     await tiles(page).first().click();
     await panel(page).getByRole('button', { name: /^Edit / }).click();
     const editor = panel(page).getByRole('group', { name: 'Edit saved color' });
@@ -114,7 +114,7 @@ test.describe('Saved colors', () => {
     await editor.getByLabel('Name').fill('Duo');
     await editor.getByRole('button', { name: 'Save' }).click();
     await expect(status(page)).toHaveText('Saved color updated');
-    await expect(colorTab(page, 'Saved')).toHaveText(/Saved\s*1/); // updated, not added
+    await expect(colorTab(page, 'My colors')).toHaveText(/My colors\s*1/); // updated, not added
     await expect(tiles(page).first()).toContainText('111111');
     await expect(tiles(page).first()).toContainText('333333');
     await expect(tiles(page).first()).toContainText('Duo');
@@ -141,7 +141,7 @@ test.describe('Saved colors', () => {
     await writeTag(page); // saved and picked, but not by you
     await page.locator('#hex-input').fill('777777');
     await writeTag(page);
-    await expect(colorTab(page, 'Saved')).toHaveText(/Saved\s*2/);
+    await expect(colorTab(page, 'My colors')).toHaveText(/My colors\s*2/);
   });
 
   test('a pinned color moves to a Pinned group on top, without being picked, and stays after a reload', async ({ page }) => {
@@ -149,7 +149,7 @@ test.describe('Saved colors', () => {
       await setColors(page, hex);
       await save(page).click();
     }
-    await colorTab(page, 'Saved').click();
+    await colorTab(page, 'My colors').click();
     await expect(tiles(page).first()).toContainText('333333'); // newest first
     await expect(panel(page).locator('.group')).toHaveCount(0);
 
@@ -162,7 +162,7 @@ test.describe('Saved colors', () => {
 
     await page.reload();
     await chip(page, 'Polymaker').click();
-    await colorTab(page, 'Saved').click();
+    await colorTab(page, 'My colors').click();
     await expect(tiles(page).first()).toContainText('111111');
     await panel(page).getByRole('button', { name: 'Unpin 111111' }).click();
     await expect(panel(page).locator('.group')).toHaveCount(0);
@@ -173,7 +173,7 @@ test.describe('Saved colors', () => {
     await setColors(page, '101010');
     await chip(page, 'Basic').click();
     await writeTag(page); // saved + picked
-    await colorTab(page, 'Saved').click();
+    await colorTab(page, 'My colors').click();
 
     await panel(page).getByRole('button', { name: /^Edit / }).click();
     await panel(page).getByLabel('Name').fill('Charcoal');
@@ -185,13 +185,13 @@ test.describe('Saved colors', () => {
     await panel(page).getByRole('button', { name: /^Edit / }).click();
     await panel(page).getByRole('button', { name: 'Remove', exact: true }).click();
     await answer(page, true);
-    await expect(colorTab(page, 'Saved')).toBeDisabled();
+    await expect(colorTab(page, 'My colors')).toBeDisabled();
 
     await openCustom(page);
     await save(page).click();
     await page.locator('#hex-input').fill('404040');
     await save(page).click();
-    await expect(colorTab(page, 'Saved')).toHaveText(/Saved\s*2/);
+    await expect(colorTab(page, 'My colors')).toHaveText(/My colors\s*2/);
   });
 
   test('reading a tag with saved colors picks them', async ({ page }) => {
@@ -199,7 +199,7 @@ test.describe('Saved colors', () => {
     await save(page).click();
     await readFrom(page, { protocol: 'openspool', version: '1.0', type: 'PLA', brand: 'Polymaker', color_hex: '5A5A5A' });
     await openCards(page);
-    await expect(colorTab(page, 'Saved')).toHaveAttribute('aria-pressed', 'true');
+    await expect(colorTab(page, 'My colors')).toHaveAttribute('aria-pressed', 'true');
     await expect(panel(page).getByRole('button', { name: /^Edit / })).toBeVisible();
     await expect(page.locator('#hex-input')).toBeHidden();
   });

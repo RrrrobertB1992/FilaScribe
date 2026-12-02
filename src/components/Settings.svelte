@@ -1034,7 +1034,7 @@
     <SwatchPicker label="Circle swatches" items={CIRCLE_ITEMS} value={getCircleStyle()} onpick={setCircleStyle} />
     <p class="hint">How a spool with more than one color is drawn as a circle: in the spool preview, the color slots, closest colors, My filaments and Settings.</p>
     <SwatchPicker label="Color tiles" items={TILE_ITEMS} value={getTileStyle()} onpick={setTileStyle} />
-    <p class="hint">How the Brand and Saved color lists draw a color with more than one color. Around draws a circle on those tiles.</p>
+    <p class="hint">How the Brand and My colors lists draw a color with more than one color. Around draws a circle on those tiles.</p>
     {#if getTileStyle() === 'around'}
       <div class="size-row" transition:fold>
         <SwatchPicker label="Tile circle size" items={SIZE_ITEMS} value={getTileSize()} onpick={setTileSize} />

@@ -12,8 +12,8 @@ test.describe('Brand colors', () => {
   test('Generic has no brand colors: Custom is open', async ({ page }) => {
     await expect(chip(page, 'Generic')).toHaveAttribute('aria-pressed', 'true');
     await expect(colorTab(page, 'Brand')).toBeDisabled();
-    await expect(colorTab(page, 'Saved')).toBeDisabled();
-    await expect(colorTab(page, 'Custom')).toHaveAttribute('aria-pressed', 'true');
+    await expect(colorTab(page, 'My colors')).toBeDisabled();
+    await expect(colorTab(page, 'Manual')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#hex-input')).toBeVisible();
     await expect(brandPanel(page)).toHaveCount(0);
   });
@@ -28,7 +28,7 @@ test.describe('Brand colors', () => {
     // back to Generic: Brand turns off, Custom opens
     await colorTab(page, 'Brand').click();
     await chip(page, 'Generic').click();
-    await expect(colorTab(page, 'Custom')).toHaveAttribute('aria-pressed', 'true');
+    await expect(colorTab(page, 'Manual')).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('shows the variant’s group', async ({ page }) => {
@@ -174,7 +174,7 @@ test.describe('Brand colors', () => {
     expect(await lastWrite(page)).toMatchObject({ brand: 'Bambu Lab', type: 'PLA', subtype: 'Basic', color_hex: 'FFFFFF', max_temp: '230', bed_min_temp: '35' });
 
     // the write saved it, named after the brand color
-    await colorTab(page, 'Saved').click();
+    await colorTab(page, 'My colors').click();
     await expect(page.locator('.saved .tile').first()).toContainText('Jade White');
   });
 
@@ -208,8 +208,8 @@ test.describe('Brand colors', () => {
     await box.getByLabel('Hex for color 1').fill('EEEEEE');
     await box.getByRole('button', { name: 'Clone' }).click();
     // Saved opens with the new color picked and named after the brand color
-    await expect(colorTab(page, 'Saved')).toHaveAttribute('aria-pressed', 'true');
-    await expect(colorTab(page, 'Saved')).toHaveText(/Saved\s*1/);
+    await expect(colorTab(page, 'My colors')).toHaveAttribute('aria-pressed', 'true');
+    await expect(colorTab(page, 'My colors')).toHaveText(/My colors\s*1/);
     await expect(nowName(page)).toHaveText('Jade White');
     await expect(nowFrom(page)).toHaveText('Saved color');
     await expect(page.locator('.colorsec .now-hex')).toHaveText('#EEEEEE');
@@ -231,7 +231,7 @@ test.describe('Brand colors', () => {
     await box.getByRole('button', { name: /^Color 2,/ }).click();
     await box.getByLabel('Hex for color 2').fill('FF2020');
     await box.getByRole('button', { name: 'Clone' }).click();
-    await expect(colorTab(page, 'Saved')).toHaveAttribute('aria-pressed', 'true');
+    await expect(colorTab(page, 'My colors')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.colorsec .now-hex')).toContainText('#FF2020 · Gradient');
     await writeTag(page);
     const data = await lastWrite(page);
@@ -246,7 +246,7 @@ test.describe('Brand colors', () => {
     await box.getByLabel('Hex for color 1').fill('EEEEEE');
     await box.getByRole('button', { name: 'Cancel' }).click();
     await expect(box).toHaveCount(0);
-    await expect(colorTab(page, 'Saved')).toBeDisabled();
+    await expect(colorTab(page, 'My colors')).toBeDisabled();
     await expect(brandTile(page, 'Jade White')).not.toContainText('Edited');
   });
 
@@ -289,7 +289,7 @@ test.describe('Brand colors', () => {
     await colorTab(page, 'Brand').click();
     await brandTile(page, 'Jade White').click(); // brand picked
     await expect(nowFrom(page)).toHaveText('Brand color · PLA Basic');
-    await colorTab(page, 'Saved').click();
+    await colorTab(page, 'My colors').click();
     await expect(page.locator('.saved .tile').first()).toHaveAttribute('aria-pressed', 'false');
     await page.locator('.saved .tile').first().click(); // saved again
     await expect(nowFrom(page)).toHaveText('Saved color');
@@ -310,7 +310,7 @@ test.describe('Brand colors', () => {
   test('reading a tag with no matching color opens Custom', async ({ page }) => {
     await readFrom(page, { protocol: 'openspool', version: '1.0', type: 'PLA', brand: 'Bambu Lab', color_hex: '123457' });
     await openCards(page);
-    await expect(colorTab(page, 'Custom')).toHaveAttribute('aria-pressed', 'true');
+    await expect(colorTab(page, 'Manual')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#hex-input')).toHaveValue('123457');
   });
 });

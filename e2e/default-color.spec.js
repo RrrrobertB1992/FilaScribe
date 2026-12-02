@@ -28,7 +28,7 @@ test.describe('Starting color', () => {
   test('Generic (no brand colors) still opens on Custom', async ({ page }) => {
     await expect(chip(page, 'Generic')).toHaveAttribute('aria-pressed', 'true');
     await expect(nowName(page)).toHaveText('Custom colors');
-    await expect(colorTab(page, 'Custom')).toHaveAttribute('aria-pressed', 'true');
+    await expect(colorTab(page, 'Manual')).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('the temperatures the app remembers are left alone', async ({ page }) => {
